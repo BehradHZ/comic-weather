@@ -1,3 +1,6 @@
+/* Load the Changa variable font for Persian and Latin text. */
+@import url('https://fonts.googleapis.com/css2?family=Changa:wght@200..800&display=swap');
+
 /* Comic palette, typography and global sizing. */
 :root {
   --ink: #171923;
@@ -6,7 +9,7 @@
   --red: #f45b52;
   --blue: #a4dbe8;
   --line: 3px solid var(--ink);
-  font-family: Tahoma, Arial, sans-serif;
+  font-family: 'Changa', Tahoma, Arial, sans-serif;
   color: var(--ink);
   background: #f4e9cf;
   line-height: 1.65;
@@ -29,7 +32,7 @@ button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none;
 /* Printed comic masthead with a high-contrast accent and heavy rule. */
 .masthead { position: relative; border-bottom: 5px solid var(--ink); margin-bottom: 26px; padding: 8px 0 18px; }
 .issue { display: inline-block; font-size: .79rem; font-weight: bold; background: var(--red); border: 2px solid var(--ink); padding: 2px 12px; transform: rotate(2deg); }
-.masthead h1 { font-size: clamp(2.4rem, 6vw, 4.7rem); line-height: 1.25; letter-spacing: -2px; margin: 12px 0 5px; font-weight: 900; }
+.masthead h1 { font-size: clamp(2.4rem, 6vw, 4.7rem); line-height: 1.25; letter-spacing: -2px; margin: 12px 0 5px; font-weight: 800; }
 .masthead h1 span { color: #b52e28; }
 .masthead p { margin: 0; font-size: .95rem; }
 
@@ -70,7 +73,7 @@ button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none;
 .current-card.night::before { background-image: radial-gradient(#fff9e750 1px, transparent 1px); }
 .current-main { min-width: 0; align-self: center; }
 .location { font-weight: bold; font-size: 1.15rem; margin: 0; overflow-wrap: anywhere; }
-.temperature { font-size: clamp(3rem, 7vw, 5.2rem); font-weight: 900; line-height: 1.2; text-align: right; letter-spacing: -2px; margin: 8px 0; overflow-wrap: anywhere; }
+.temperature { font-size: clamp(3rem, 7vw, 5.2rem); font-weight: 800; line-height: 1.2; text-align: right; letter-spacing: -2px; margin: 8px 0; overflow-wrap: anywhere; }
 .condition { display: inline-block; background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 3px 16px; margin: 0; font-size: 1.15rem; font-weight: bold; transform: rotate(-2deg); }
 .period { font-size: .8rem; margin: 12px 0 0; }
 .weather-art { display: grid; place-items: center; min-height: 170px; position: relative; }
