@@ -247,8 +247,8 @@ function showSource(type, receivedAt) {
   const age = Math.max(0, Math.floor((Date.now() - receivedAt) / 60000));
   const source = $('data-source');
   source.classList.toggle('stale', type === 'stale');
-  if (type === 'stale') source.textContent = `داده قدیمی · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
-  else if (type === 'cache') source.textContent = `از حافظه موقت · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
+  if (type === 'stale') source.textContent = `داده قدیمی (${numberFormat.format(age)} دقیقه پیش دریافت شده)`;
+  else if (type === 'cache') source.textContent = `از حافظه موقت (${numberFormat.format(age)} دقیقه پیش دریافت شده)`;
   else source.textContent = 'داده تازه از سرویس هواشناسی';
 }
 
