@@ -14,6 +14,7 @@ const cityResults = $('city-results');
 const numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
 let busy = false;
 const UNIT_KEY = 'comic-weather:unit';
+const RECENT_KEY = 'comic-weather:recent';
 let unit = readStorage(UNIT_KEY) === 'F' ? 'F' : 'C';
 let displayedWeather = null;
 
@@ -218,6 +219,44 @@ function showSource(type, receivedAt) {
   else source.textContent = 'دادهٔ تازه از سرویس هواشناسی';
 }
 
+// Read up to five valid and distinct recently viewed cities.
+function readRecentCities() {
+  const stored = readStorage(RECENT_KEY, []);
+  if (!Array.isArray(stored)) return [];
+  const seen = new Set();
+  return stored.filter(city => {
+    if (!validCity(city) || seen.has(cacheKey(city))) return false;
+    seen.add(cacheKey(city));
+    return true;
+  }).slice(0, 5);
+}
+
+let recentCities = readRecentCities();
+
+// Recent-city buttons load forecasts directly, with no geocoding request.
+function renderRecentCities() {
+  const container = $('recent-cities');
+  container.replaceChildren();
+  for (const city of recentCities) {
+    const button = element('button', '', city.name);
+    button.title = cityLabel(city);
+    button.setAttribute('aria-label', cityLabel(city));
+    button.type = 'button';
+    button.disabled = busy;
+    // Reuse the saved coordinates when a history item is selected.
+    button.addEventListener('click', () => loadWeather(city));
+    container.append(button);
+  }
+  $('recent-section').hidden = recentCities.length === 0;
+}
+
+// Move the displayed city to the front, deduplicate by coordinates and save.
+function rememberCity(city) {
+  recentCities = [city, ...recentCities.filter(item => cacheKey(item) !== cacheKey(city))].slice(0, 5);
+  writeStorage(RECENT_KEY, recentCities);
+  renderRecentCities();
+}
+
 // Reuse a forecast younger than 30 minutes; replace older data after fetching.
 async function loadWeather(city) {
   if (busy) return;
@@ -235,12 +274,14 @@ async function loadWeather(city) {
       renderWeather(city, data);
       showSource('live', receivedAt);
     }
+    rememberCity(city);
     citySection.hidden = true;
     showMessage();
   } catch (error) {
     if (cached) {
       renderWeather(city, cached.data);
       showSource('stale', cached.receivedAt);
+      rememberCity(city);
       citySection.hidden = true;
       showMessage('ارتباط با سرویس برقرار نشد؛ دادهٔ قدیمی این شهر نمایش داده می‌شود.', true);
     } else {
@@ -298,3 +339,5 @@ form.addEventListener('submit', searchCity);
 
 $('unit-button').addEventListener('click', toggleUnit);
 updateUnitButton();
+
+renderRecentCities();
