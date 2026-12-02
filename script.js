@@ -1,6 +1,7 @@
 "use strict";
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const CACHE_TTL = 30 * 60 * 1000;
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 const CURRENT_FIELDS = 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day';
 const DAILY_FIELDS = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';
@@ -138,7 +139,6 @@ function renderWeather(city, data) {
   $('empty-state').hidden = true;
   $('current-section').hidden = false;
   $('forecast-section').hidden = false;
-  $('data-source').textContent = 'دادهٔ تازه از سرویس هواشناسی';
 }
 
 // Retrieve Celsius weather data for the exact coordinates and city-local time.
@@ -151,14 +151,63 @@ async function requestForecast(city) {
   return data;
 }
 
-// Load and display the selected city while keeping request errors on the page.
+// Key the weather cache by coordinates rather than the spelling of the city.
+function cacheKey(city) {
+  return `comic-weather:forecast:${city.latitude},${city.longitude}`;
+}
+
+// Storage may be disabled or contain invalid JSON; the network still works.
+function readStorage(key, fallback = null) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : JSON.parse(value);
+  } catch (error) {
+    return fallback;
+  }
+}
+
+// Ignore storage failures (for example quota limits) without breaking the UI.
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    // Weather remains usable even when browser storage is unavailable.
+  }
+}
+
+// Read and validate a previously saved forecast and its receipt timestamp.
+function readCache(city) {
+  const entry = readStorage(cacheKey(city));
+  if (!entry || !Number.isFinite(entry.receivedAt) || entry.receivedAt > Date.now() ||
+    !validForecast(entry.data)) return null;
+  return entry;
+}
+
+// Identify whether weather was just fetched or came from local storage.
+function showSource(type, receivedAt) {
+  const age = Math.max(0, Math.floor((Date.now() - receivedAt) / 60000));
+  const source = $('data-source');
+  source.classList.remove('stale');
+  source.textContent = type === 'cache' ? `از حافظهٔ موقت · ${numberFormat.format(age)} دقیقه پیش دریافت شده` : 'دادهٔ تازه از سرویس هواشناسی';
+}
+
+// Reuse a forecast younger than 30 minutes; replace older data after fetching.
 async function loadWeather(city) {
   if (busy) return;
   setBusy(true);
   showMessage('در حال دریافت وضعیت هوا…');
+  const cached = readCache(city);
   try {
-    const data = await requestForecast(city);
-    renderWeather(city, data);
+    if (cached && Date.now() - cached.receivedAt < CACHE_TTL) {
+      renderWeather(city, cached.data);
+      showSource('cache', cached.receivedAt);
+    } else {
+      const data = await requestForecast(city);
+      const receivedAt = Date.now();
+      writeStorage(cacheKey(city), { data, receivedAt });
+      renderWeather(city, data);
+      showSource('live', receivedAt);
+    }
     citySection.hidden = true;
     showMessage();
   } catch (error) {
