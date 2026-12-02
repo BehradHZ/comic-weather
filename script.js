@@ -191,7 +191,7 @@ function renderWeather(city, data) {
   $('wind').textContent = measurement(current.wind_speed_10m, 'کیلومتر بر ساعت');
   $('current-description').textContent = info.label;
   renderIcon($('current-icon'), info.icon);
-  $('current-period').textContent = current.is_day === 0 ? 'نمای شب' : 'نمای روز';
+  $('current-period').textContent = current.is_day === 0 ? 'اونجا شبه' : 'اونجا روزه';
   $('current-card').classList.toggle('night', current.is_day === 0);
   $('forecast-grid').replaceChildren();
   for (let i = 0; i < 7; i++) $('forecast-grid').append(forecastCard(data.daily, i));
@@ -338,6 +338,25 @@ function renderCities(cities) {
   citySection.hidden = false;
 }
 
+// Highlight the placeholder and replay the shake on every empty submission.
+function showEmptyInputError() {
+  input.value = '';
+  input.setAttribute('aria-invalid', 'true');
+  input.focus();
+  input.classList.remove('invalid-shake');
+  void input.offsetWidth;
+  input.classList.add('invalid-shake');
+  showMessage('لطفاً نام شهر را وارد کنید.', true);
+}
+
+// Clear the empty-input error as soon as the user enters a city.
+function clearEmptyInputError() {
+  if (!input.hasAttribute('aria-invalid') || !input.value.trim()) return;
+  input.removeAttribute('aria-invalid');
+  input.classList.remove('invalid-shake');
+  if ($('message').textContent === 'لطفاً نام شهر را وارد کنید.') showMessage();
+}
+
 // Handle button and Enter submissions with no page reload or empty API request.
 async function searchCity(event) {
   event.preventDefault();
@@ -345,10 +364,10 @@ async function searchCity(event) {
   const name = input.value.trim();
   citySection.hidden = true;
   if (!name) {
-    showMessage('لطفاً نام شهر را وارد کنید.', true);
-    input.focus();
+    showEmptyInputError();
     return;
   }
+  clearEmptyInputError();
   setBusy(true);
   showMessage('در حال جستجوی شهر…');
   let cities;
@@ -369,6 +388,7 @@ async function searchCity(event) {
 }
 
 form.addEventListener('submit', searchCity);
+input.addEventListener('input', clearEmptyInputError);
 
 $('unit-button').addEventListener('click', toggleUnit);
 updateUnitButton();
