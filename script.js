@@ -104,9 +104,14 @@ function validCity(city) {
     Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180;
 }
 
+// Keep display spellings free of hamza without changing stored city data.
+function displayName(value) {
+  return String(value).replace(/\u0624/g, 'و').replace(/\u06c0/g, 'ه').replace(/ه\u0654/g, 'ه').replace(/\u0654/g, '');
+}
+
 // Include the province and country to distinguish cities with the same name.
 function cityLabel(city) {
-  return [city.name, city.admin1 || 'استان نامشخص', city.country || 'کشور نامشخص'].join('، ');
+  return [city.name, city.admin1 || 'استان نامشخص', city.country || 'کشور نامشخص'].map(displayName).join('، ');
 }
 
 // Create a DOM element with textContent so API data is never interpreted as HTML.
@@ -179,7 +184,7 @@ function renderWeather(city, data) {
   displayedWeather = { city, data };
   const current = data.current;
   const info = weatherInfo(current.weather_code, current.is_day);
-  $('current-location').textContent = [city.name, city.country || 'کشور نامشخص'].join('، ');
+  $('current-location').textContent = [city.name, city.country || 'کشور نامشخص'].map(displayName).join('، ');
   $('current-temp').textContent = temperature(current.temperature_2m);
   $('feels-like').textContent = temperature(current.apparent_temperature);
   $('humidity').textContent = measurement(current.relative_humidity_2m, '٪');
@@ -242,9 +247,9 @@ function showSource(type, receivedAt) {
   const age = Math.max(0, Math.floor((Date.now() - receivedAt) / 60000));
   const source = $('data-source');
   source.classList.toggle('stale', type === 'stale');
-  if (type === 'stale') source.textContent = `دادهٔ قدیمی · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
-  else if (type === 'cache') source.textContent = `از حافظهٔ موقت · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
-  else source.textContent = 'دادهٔ تازه از سرویس هواشناسی';
+  if (type === 'stale') source.textContent = `داده قدیمی · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
+  else if (type === 'cache') source.textContent = `از حافظه موقت · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
+  else source.textContent = 'داده تازه از سرویس هواشناسی';
 }
 
 // Read up to five valid and distinct recently viewed cities.
@@ -266,7 +271,7 @@ function renderRecentCities() {
   const container = $('recent-cities');
   container.replaceChildren();
   for (const city of recentCities) {
-    const button = element('button', '', city.name);
+    const button = element('button', '', displayName(city.name));
     button.title = cityLabel(city);
     button.setAttribute('aria-label', cityLabel(city));
     button.type = 'button';
@@ -311,7 +316,7 @@ async function loadWeather(city) {
       showSource('stale', cached.receivedAt);
       rememberCity(city);
       citySection.hidden = true;
-      showMessage('ارتباط با سرویس برقرار نشد؛ دادهٔ قدیمی این شهر نمایش داده می‌شود.', true);
+      showMessage('ارتباط با سرویس برقرار نشد؛ داده قدیمی این شهر نمایش داده می‌شود.', true);
     } else {
       showMessage('دریافت وضعیت هوا ممکن نشد. دوباره تلاش کنید.', true);
     }

@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>هوای شهر من</title>
+  <title>بهترین و خفن ترین وبسایت هواشناسی دنیا!</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
   <main class="page">
     <header class="masthead">
-      <div class="issue">گزارش هوا</div>
-      <h1>هوای شهر <span>من!</span></h1>
-      <p>داستان آسمان، از همین لحظه تا هفت روز آینده</p>
+      <div class="issue">گزارش هوا <svg class="issue-stars" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35 24" aria-hidden="true" focusable="false"><path d="M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z" fill="#ffda45" stroke="#171923" stroke-width="1.5" stroke-linejoin="round"/><path d="M27 1l1.5 4.5L33 7l-4.5 1.5L27 13l-1.5-4.5L21 7l4.5-1.5Z" fill="#fff9e7" stroke="#171923" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
+      <h1>بهترین و خفن ترین وبسایت <span>هواشناسی دنیا!</span></h1>
+      <p>دروغ میگن که آسمون همه جا یه رنگه. بیا بریم رنگ آسمونارو پیدا کنیم!</p>
     </header>
 
     <section class="panel search-panel" aria-labelledby="search-title">
-      <h2 id="search-title" class="panel-label">۰۱ / جستجوی شهر</h2>
+      <h2 id="search-title" class="panel-label">جستجوی شهر</h2>
       <form id="search-form" novalidate>
-        <label for="city-input">کدام شهر؟</label>
+        <label for="city-input">فیل ت یاد گدوم شهر کرده؟!</label>
         <div class="search-row">
           <input id="city-input" type="text" placeholder="مثلاً تهران یا Tabriz" autocomplete="off" dir="auto">
           <button id="search-button" type="submit"><span id="search-button-label">جستجو</span><svg class="comic-icon search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6" fill="#fff9e7" stroke="#171923" stroke-width="2.5"/><path d="m15 15 6 6" stroke="#171923" stroke-width="3.5" stroke-linecap="round"/></svg></button>
@@ -32,7 +32,7 @@
     </section>
 
     <section id="city-section" class="panel city-section" aria-labelledby="city-title" hidden>
-      <h2 id="city-title" class="panel-label">۰۲ / انتخاب شهر</h2>
+      <h2 id="city-title" class="panel-label">انتخاب شهر</h2>
       <p>یکی از شهرهای زیر را انتخاب کنید.</p>
       <div id="city-results" class="city-results"></div>
     </section>
@@ -45,7 +45,7 @@
 
     <section id="current-section" aria-labelledby="current-title" hidden>
       <div class="section-heading">
-        <h2 id="current-title" class="panel-label">۰۳ / هوای همین حالا</h2>
+        <h2 id="current-title" class="panel-label">هوای همین حالا</h2>
         <button id="unit-button" class="unit-button" type="button" aria-pressed="false">تغییر به فارنهایت</button>
       </div>
       <article id="current-card" class="panel current-card">
@@ -57,9 +57,9 @@
         </div>
         <div class="weather-art" aria-hidden="true"><span id="current-icon"></span></div>
         <dl class="metrics">
-          <div><dt>دمای احساسی</dt><dd id="feels-like" dir="ltr"></dd></div>
+          <div><dt>طوری که به نظر میاد</dt><dd id="feels-like" dir="ltr"></dd></div>
           <div><dt>رطوبت</dt><dd id="humidity" dir="ltr"></dd></div>
-          <div><dt>سرعت باد</dt><dd id="wind" dir="ltr"></dd></div>
+          <div><dt>سرعت باد</dt><dd id="wind" dir="rtl"></dd></div>
         </dl>
       </article>
       <p id="data-source" class="data-source" role="status" aria-live="polite"></p>
@@ -67,7 +67,7 @@
 
     <section id="forecast-section" aria-labelledby="forecast-title" hidden>
       <div class="section-heading">
-        <h2 id="forecast-title" class="panel-label">۰۴ / هفت روز آینده</h2>
+        <h2 id="forecast-title" class="panel-label">هفت روز آینده</h2>
         <span class="section-note">پیش‌بینی روزانه</span>
       </div>
       <div id="forecast-grid" class="forecast-grid"></div>

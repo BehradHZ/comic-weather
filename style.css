@@ -31,8 +31,9 @@ button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none;
 
 /* Printed comic masthead with a high-contrast accent and heavy rule. */
 .masthead { position: relative; border-bottom: 5px solid var(--ink); margin-bottom: 26px; padding: 8px 0 18px; }
-.issue { display: inline-block; font-size: .79rem; font-weight: bold; background: var(--red); border: 2px solid var(--ink); padding: 2px 12px; transform: rotate(2deg); }
-.masthead h1 { font-size: clamp(2.4rem, 6vw, 4.7rem); line-height: 1.25; letter-spacing: -2px; margin: 12px 0 5px; font-weight: 800; }
+.issue { display: inline-flex; align-items: center; gap: 5px; font-size: .79rem; font-weight: bold; background: var(--red); border: 2px solid var(--ink); padding: 2px 12px; transform: rotate(2deg); }
+.issue-stars { width: 1.8em; height: 1.2em; flex: 0 0 auto; }
+.masthead h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.35; letter-spacing: normal; margin: 12px 0 5px; font-weight: 800; }
 .masthead h1 span { color: #b52e28; }
 .masthead p { margin: 0; font-size: .95rem; }
 
@@ -87,6 +88,7 @@ button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none;
 .metrics div { padding: 9px 12px; background: var(--paper); border: 2px solid var(--ink); color: var(--ink); }
 .metrics dt { font-size: .8rem; }
 .metrics dd { margin: 3px 0 0; font-weight: bold; text-align: right; overflow-wrap: anywhere; }
+#wind { direction: rtl; text-align: right; }
 .data-source { margin: 13px 0 24px; font-size: .8rem; font-weight: bold; }
 .data-source.stale { color: #a52522; }
 
