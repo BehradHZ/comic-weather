@@ -18,25 +18,52 @@ const RECENT_KEY = 'comic-weather:recent';
 let unit = readStorage(UNIT_KEY) === 'F' ? 'F' : 'C';
 let displayedWeather = null;
 
+// Original comic-style SVG artwork, shared by every weather panel.
+const sun = '<g fill="#ffda45"><path d="M32 3v7m0 44v7M3 32h7m44 0h7M11 11l5 5m32 32 5 5M11 53l5-5m32-32 5-5" fill="none"/><circle cx="32" cy="32" r="17"/><path d="M21 29q2-9 10-10" fill="none" stroke="#fff9e7"/></g>';
+const cloud = '<path fill="#fff9e7" d="M13 44a11 11 0 0 1-1-22 16 16 0 0 1 31-3 13 13 0 1 1 7 25Z"/>';
+const stormCloud = '<path fill="#a4dbe8" d="M13 39a11 11 0 0 1-1-22 16 16 0 0 1 31-3 13 13 0 1 1 7 25Z"/>';
+const rain = '<path d="M19 48l-4 8m19-8-4 8m19-8-4 8" stroke="#2587a8" stroke-width="4" fill="none"/>';
+const flake = '<path d="M32 9v46M12 20l40 24M12 44l40-24M24 13l8 7 8-7m-16 38 8-7 8 7M12 29l10-3-1-10m31 19-10 3 1 10M12 35l10 3-1 10m31-19-10-3 1-10" fill="none" stroke="#171923"/>';
+const comicIcons = {
+  sun,
+  moon: '<path fill="#fff9e7" d="M35 7a25 25 0 1 0 22 32A24 24 0 0 1 35 7Z"/><path fill="#ffda45" d="m49 7 3 6 6 2-6 3-3 6-3-6-6-3 6-2Z"/>',
+  partly: '<g transform="translate(-5 -6) scale(.8)">'+sun+'</g>'+cloud,
+  cloud,
+  fog: '<path fill="#a4dbe8" d="M13 33a11 11 0 0 1-1-22 16 16 0 0 1 31-3 13 13 0 1 1 7 25Z"/><path d="M8 42h42M17 51h39M8 59h30" fill="none"/>',
+  drizzle: cloud+'<path d="M22 51l-2 4m15-4-2 4m15-4-2 4" stroke="#2587a8" fill="none"/>',
+  rain: stormCloud+rain,
+  snow: '<circle cx="32" cy="32" r="27" fill="#a4dbe8"/>'+flake,
+  showers: stormCloud+rain+'<path d="M11 49l-4 8m45-4-3 7m-12-1-2 3" stroke="#2587a8" stroke-width="3" fill="none"/>',
+  snowShowers: stormCloud+'<g transform="translate(9 39) scale(.34)">'+flake+'</g><g transform="translate(34 39) scale(.34)">'+flake+'</g>',
+  thunder: stormCloud+'<path fill="#ffda45" d="m33 29-13 18h13l-6 14 23-22H36l7-10Z"/>',
+  unknown: '<circle cx="32" cy="32" r="26" fill="#fff9e7"/><path d="M22 23a10 10 0 1 1 14 9q-4 2-4 8" fill="none" stroke-width="5"/><circle cx="32" cy="49" r="2" fill="#171923"/>'
+};
+
+// Render only trusted, locally defined SVG markup; API values never enter markup.
+function renderIcon(container, key) {
+  const artwork = Object.hasOwn(comicIcons, key) ? comicIcons[key] : comicIcons.unknown;
+  container.innerHTML = '<svg class="comic-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false" stroke="#171923" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">'+artwork+'</svg>';
+}
+
 // The same WMO code mapping is used by current and daily weather cards.
 const weatherGroups = [
-  { codes: [0], label: 'صاف', icon: '☀️' },
-  { codes: [1, 2], label: 'کمی ابری', icon: '⛅' },
-  { codes: [3], label: 'ابری', icon: '☁️' },
-  { codes: [45, 48], label: 'مه', icon: '🌫️' },
-  { codes: [51, 53, 55, 56, 57], label: 'نم‌نم باران', icon: '🌦️' },
-  { codes: [61, 63, 65, 66, 67], label: 'باران', icon: '🌧️' },
-  { codes: [71, 73, 75, 77], label: 'برف', icon: '❄️' },
-  { codes: [80, 81, 82], label: 'رگبار باران', icon: '🌧️' },
-  { codes: [85, 86], label: 'رگبار برف', icon: '🌨️' },
-  { codes: [95, 96, 99], label: 'رعد و برق', icon: '⛈️' }
+  { codes: [0], label: 'صاف', icon: 'sun' },
+  { codes: [1, 2], label: 'کمی ابری', icon: 'partly' },
+  { codes: [3], label: 'ابری', icon: 'cloud' },
+  { codes: [45, 48], label: 'مه', icon: 'fog' },
+  { codes: [51, 53, 55, 56, 57], label: 'نم‌نم باران', icon: 'drizzle' },
+  { codes: [61, 63, 65, 66, 67], label: 'باران', icon: 'rain' },
+  { codes: [71, 73, 75, 77], label: 'برف', icon: 'snow' },
+  { codes: [80, 81, 82], label: 'رگبار باران', icon: 'showers' },
+  { codes: [85, 86], label: 'رگبار برف', icon: 'snowShowers' },
+  { codes: [95, 96, 99], label: 'رعد و برق', icon: 'thunder' }
 ];
 
-// Return a shared description and symbol, with a moon for clear nights.
+// Return a shared description and icon, with a moon for clear nights.
 function weatherInfo(code, isDay = 1) {
   const match = weatherGroups.find(group => group.codes.includes(code));
-  if (!match) return { label: 'نامشخص', icon: '؟' };
-  return { label: match.label, icon: code === 0 && isDay === 0 ? '🌙' : match.icon };
+  if (!match) return { label: 'نامشخص', icon: 'unknown' };
+  return { label: match.label, icon: code === 0 && isDay === 0 ? 'moon' : match.icon };
 }
 
 // Build query URLs without manually concatenating user input.
@@ -64,7 +91,7 @@ function setBusy(value) {
   busy = value;
   searchButton.disabled = value;
   form.setAttribute('aria-busy', String(value));
-  searchButton.textContent = value ? 'در حال دریافت…' : 'جستجو ←';
+  $('search-button-label').textContent = value ? 'در حال دریافت…' : 'جستجو';
   document.querySelectorAll('#city-results button, #recent-cities button').forEach(button => {
     button.disabled = value;
   });
@@ -132,7 +159,8 @@ function validForecast(data) {
 function forecastCard(daily, i) {
   const info = weatherInfo(daily.weather_code[i]);
   const card = element('article', 'forecast-card');
-  const icon = element('span', 'forecast-icon', info.icon);
+  const icon = element('span', 'forecast-icon');
+  renderIcon(icon, info.icon);
   icon.setAttribute('aria-hidden', 'true');
   const temperatures = element('div', 'forecast-temperatures');
   const high = element('p', '', 'بیشینه');
@@ -157,7 +185,7 @@ function renderWeather(city, data) {
   $('humidity').textContent = measurement(current.relative_humidity_2m, '٪');
   $('wind').textContent = measurement(current.wind_speed_10m, 'کیلومتر بر ساعت');
   $('current-description').textContent = info.label;
-  $('current-icon').textContent = info.icon;
+  renderIcon($('current-icon'), info.icon);
   $('current-period').textContent = current.is_day === 0 ? 'نمای شب' : 'نمای روز';
   $('current-card').classList.toggle('night', current.is_day === 0);
   $('forecast-grid').replaceChildren();
@@ -341,3 +369,4 @@ $('unit-button').addEventListener('click', toggleUnit);
 updateUnitButton();
 
 renderRecentCities();
+renderIcon($('empty-icon'), 'sun');
