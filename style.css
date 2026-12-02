@@ -23,10 +23,44 @@ body {
   background-size: 8px 8px;
 }
 button, input { font: inherit; }
-button { cursor: pointer; }
+/* Comic button motion: lift on hover, press into the printed shadow on click. */
+button {
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(.2, .8, .3, 1.4),
+    box-shadow 160ms ease, background-color 160ms ease, opacity 160ms ease;
+}
 button:disabled { cursor: wait; opacity: .65; }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px dashed #2156a0; outline-offset: 4px; }
-button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .search-row button:not(:disabled):hover { background-color: #ffe978; }
+  .unit-button:not(:disabled):hover { background-color: var(--yellow); }
+}
+button:not(:disabled):active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+  transition-duration: 70ms;
+}
+
+/* The magnifying glass swings while a search or forecast request is pending. */
+#search-button:disabled .search-icon {
+  transform-origin: center;
+  animation: search-wiggle 850ms ease-in-out infinite;
+}
+@keyframes search-wiggle {
+  0%, 100% { transform: rotate(-12deg) scale(1); }
+  50% { transform: rotate(12deg) scale(1.12); }
+}
+
+/* Respect the user's motion preference while keeping color and focus feedback. */
+@media (prefers-reduced-motion: reduce) {
+  button, button:not(:disabled):active { transition: none; transform: none; }
+  button:not(:disabled):hover { transform: none; }
+  #search-button:disabled .search-icon { animation: none; }
+}
 .page { max-width: 1160px; margin: auto; padding: 28px 30px 20px; }
 
 /* Printed comic masthead with a high-contrast accent and heavy rule. */
