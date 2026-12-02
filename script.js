@@ -13,6 +13,9 @@ const citySection = $('city-section');
 const cityResults = $('city-results');
 const numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
 let busy = false;
+const UNIT_KEY = 'comic-weather:unit';
+let unit = readStorage(UNIT_KEY) === 'F' ? 'F' : 'C';
+let displayedWeather = null;
 
 // The same WMO code mapping is used by current and daily weather cards.
 const weatherGroups = [
@@ -91,6 +94,27 @@ function measurement(value, unit) {
   return Number.isFinite(value) ? `${numberFormat.format(value)} ${unit}` : 'نامشخص';
 }
 
+// Convert locally from the API's Celsius values without making another request.
+function temperature(value) {
+  const converted = unit === 'F' && Number.isFinite(value) ? value * 9 / 5 + 32 : value;
+  return measurement(converted, unit === 'F' ? '°F' : '°C');
+}
+
+// Update the control to reflect the persisted temperature preference.
+function updateUnitButton() {
+  const button = $('unit-button');
+  button.textContent = unit === 'F' ? 'تغییر به سلسیوس' : 'تغییر به فارنهایت';
+  button.setAttribute('aria-pressed', String(unit === 'F'));
+}
+
+// Change every displayed temperature without touching cache age or the network.
+function toggleUnit() {
+  unit = unit === 'C' ? 'F' : 'C';
+  writeStorage(UNIT_KEY, unit);
+  updateUnitButton();
+  if (displayedWeather) renderWeather(displayedWeather.city, displayedWeather.data);
+}
+
 // Format the city-local forecast date independently of the browser time zone.
 function dayName(date) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString('fa-IR', { weekday: 'long', timeZone: 'UTC' });
@@ -112,8 +136,8 @@ function forecastCard(daily, i) {
   const temperatures = element('div', 'forecast-temperatures');
   const high = element('p', '', 'بیشینه');
   const low = element('p', '', 'کمینه');
-  high.append(element('strong', '', measurement(daily.temperature_2m_max[i], '°C')));
-  low.append(element('strong', '', measurement(daily.temperature_2m_min[i], '°C')));
+  high.append(element('strong', '', temperature(daily.temperature_2m_max[i])));
+  low.append(element('strong', '', temperature(daily.temperature_2m_min[i])));
   temperatures.append(high, low);
   card.append(element('h3', '', i === 0 ? 'امروز' : dayName(daily.time[i])), icon,
     element('p', 'forecast-condition', info.label), temperatures,
@@ -123,11 +147,12 @@ function forecastCard(daily, i) {
 
 // Render all weather values and toggle the CSS class for day or night.
 function renderWeather(city, data) {
+  displayedWeather = { city, data };
   const current = data.current;
   const info = weatherInfo(current.weather_code, current.is_day);
   $('current-location').textContent = [city.name, city.country || 'کشور نامشخص'].join('، ');
-  $('current-temp').textContent = measurement(current.temperature_2m, '°C');
-  $('feels-like').textContent = measurement(current.apparent_temperature, '°C');
+  $('current-temp').textContent = temperature(current.temperature_2m);
+  $('feels-like').textContent = temperature(current.apparent_temperature);
   $('humidity').textContent = measurement(current.relative_humidity_2m, '٪');
   $('wind').textContent = measurement(current.wind_speed_10m, 'کیلومتر بر ساعت');
   $('current-description').textContent = info.label;
@@ -270,3 +295,6 @@ async function searchCity(event) {
 }
 
 form.addEventListener('submit', searchCity);
+
+$('unit-button').addEventListener('click', toggleUnit);
+updateUnitButton();
