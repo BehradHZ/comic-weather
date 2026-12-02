@@ -1,1 +1,214 @@
 "use strict";
+
+const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const CURRENT_FIELDS = 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day';
+const DAILY_FIELDS = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';
+const $ = id => document.getElementById(id); // Find a page element by its ID.
+const form = $('search-form');
+const input = $('city-input');
+const searchButton = $('search-button');
+const citySection = $('city-section');
+const cityResults = $('city-results');
+const numberFormat = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
+let busy = false;
+
+// The same WMO code mapping is used by current and daily weather cards.
+const weatherGroups = [
+  { codes: [0], label: 'صاف', icon: '☀️' },
+  { codes: [1, 2], label: 'کمی ابری', icon: '⛅' },
+  { codes: [3], label: 'ابری', icon: '☁️' },
+  { codes: [45, 48], label: 'مه', icon: '🌫️' },
+  { codes: [51, 53, 55, 56, 57], label: 'نم‌نم باران', icon: '🌦️' },
+  { codes: [61, 63, 65, 66, 67], label: 'باران', icon: '🌧️' },
+  { codes: [71, 73, 75, 77], label: 'برف', icon: '❄️' },
+  { codes: [80, 81, 82], label: 'رگبار باران', icon: '🌧️' },
+  { codes: [85, 86], label: 'رگبار برف', icon: '🌨️' },
+  { codes: [95, 96, 99], label: 'رعد و برق', icon: '⛈️' }
+];
+
+// Return a shared description and symbol, with a moon for clear nights.
+function weatherInfo(code, isDay = 1) {
+  const match = weatherGroups.find(group => group.codes.includes(code));
+  if (!match) return { label: 'نامشخص', icon: '؟' };
+  return { label: match.label, icon: code === 0 && isDay === 0 ? '🌙' : match.icon };
+}
+
+// Build query URLs without manually concatenating user input.
+function apiUrl(base, parameters) {
+  const url = new URL(base);
+  url.search = new URLSearchParams(parameters).toString();
+  return url;
+}
+
+// Check HTTP status before decoding the JSON response.
+async function fetchJSON(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return await response.json();
+}
+
+// Display all feedback inside the page instead of using alert dialogs.
+function showMessage(text = '', error = false) {
+  $('message').textContent = text;
+  $('message').classList.toggle('error', error);
+}
+
+// Prevent duplicate requests from the form and city-selection controls.
+function setBusy(value) {
+  busy = value;
+  searchButton.disabled = value;
+  form.setAttribute('aria-busy', String(value));
+  searchButton.textContent = value ? 'در حال دریافت…' : 'جستجو ←';
+  document.querySelectorAll('#city-results button, #recent-cities button').forEach(button => {
+    button.disabled = value;
+  });
+}
+
+// A place must have a name and usable coordinates before it can be selected.
+function validCity(city) {
+  return city && typeof city.name === 'string' && city.name.trim() !== '' &&
+    Number.isFinite(city.latitude) && Math.abs(city.latitude) <= 90 &&
+    Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180;
+}
+
+// Include the province and country to distinguish cities with the same name.
+function cityLabel(city) {
+  return [city.name, city.admin1 || 'استان نامشخص', city.country || 'کشور نامشخص'].join('، ');
+}
+
+// Create a DOM element with textContent so API data is never interpreted as HTML.
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// Format measurements in Persian and keep missing values distinct from zero.
+function measurement(value, unit) {
+  return Number.isFinite(value) ? `${numberFormat.format(value)} ${unit}` : 'نامشخص';
+}
+
+// Format the city-local forecast date independently of the browser time zone.
+function dayName(date) {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString('fa-IR', { weekday: 'long', timeZone: 'UTC' });
+}
+
+// Verify the daily arrays contain seven aligned entries and current data exists.
+function validForecast(data) {
+  return Boolean(data && data.current && typeof data.current === 'object' && data.daily &&
+    ['time', ...DAILY_FIELDS.split(',')].every(key => Array.isArray(data.daily[key]) && data.daily[key].length >= 7) &&
+    data.daily.time.slice(0, 7).every(date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))));
+}
+
+// Create one daily panel from the matching indexes in the response arrays.
+function forecastCard(daily, i) {
+  const info = weatherInfo(daily.weather_code[i]);
+  const card = element('article', 'forecast-card');
+  const icon = element('span', 'forecast-icon', info.icon);
+  icon.setAttribute('aria-hidden', 'true');
+  const temperatures = element('div', 'forecast-temperatures');
+  const high = element('p', '', 'بیشینه');
+  const low = element('p', '', 'کمینه');
+  high.append(element('strong', '', measurement(daily.temperature_2m_max[i], '°C')));
+  low.append(element('strong', '', measurement(daily.temperature_2m_min[i], '°C')));
+  temperatures.append(high, low);
+  card.append(element('h3', '', i === 0 ? 'امروز' : dayName(daily.time[i])), icon,
+    element('p', 'forecast-condition', info.label), temperatures,
+    element('p', 'forecast-rain', `بارش: ${measurement(daily.precipitation_probability_max[i], '٪')}`));
+  return card;
+}
+
+// Render all weather values and toggle the CSS class for day or night.
+function renderWeather(city, data) {
+  const current = data.current;
+  const info = weatherInfo(current.weather_code, current.is_day);
+  $('current-location').textContent = [city.name, city.country || 'کشور نامشخص'].join('، ');
+  $('current-temp').textContent = measurement(current.temperature_2m, '°C');
+  $('feels-like').textContent = measurement(current.apparent_temperature, '°C');
+  $('humidity').textContent = measurement(current.relative_humidity_2m, '٪');
+  $('wind').textContent = measurement(current.wind_speed_10m, 'کیلومتر بر ساعت');
+  $('current-description').textContent = info.label;
+  $('current-icon').textContent = info.icon;
+  $('current-period').textContent = current.is_day === 0 ? 'نمای شب' : 'نمای روز';
+  $('current-card').classList.toggle('night', current.is_day === 0);
+  $('forecast-grid').replaceChildren();
+  for (let i = 0; i < 7; i++) $('forecast-grid').append(forecastCard(data.daily, i));
+  $('empty-state').hidden = true;
+  $('current-section').hidden = false;
+  $('forecast-section').hidden = false;
+  $('data-source').textContent = 'دادهٔ تازه از سرویس هواشناسی';
+}
+
+// Retrieve Celsius weather data for the exact coordinates and city-local time.
+async function requestForecast(city) {
+  const data = await fetchJSON(apiUrl(FORECAST_URL, {
+    latitude: city.latitude, longitude: city.longitude, current: CURRENT_FIELDS,
+    daily: DAILY_FIELDS, timezone: 'auto', forecast_days: 7
+  }));
+  if (!validForecast(data)) throw new Error('Invalid forecast');
+  return data;
+}
+
+// Load and display the selected city while keeping request errors on the page.
+async function loadWeather(city) {
+  if (busy) return;
+  setBusy(true);
+  showMessage('در حال دریافت وضعیت هوا…');
+  try {
+    const data = await requestForecast(city);
+    renderWeather(city, data);
+    citySection.hidden = true;
+    showMessage();
+  } catch (error) {
+    showMessage('دریافت وضعیت هوا ممکن نشد. دوباره تلاش کنید.', true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+// Create selectable search results; the user decides when names are ambiguous.
+function renderCities(cities) {
+  cityResults.replaceChildren();
+  for (const city of cities) {
+    const button = element('button', '', cityLabel(city));
+    button.type = 'button';
+    // Load the weather for the chosen result, not a second geocoding query.
+    button.addEventListener('click', () => loadWeather(city));
+    cityResults.append(button);
+  }
+  citySection.hidden = false;
+}
+
+// Handle button and Enter submissions with no page reload or empty API request.
+async function searchCity(event) {
+  event.preventDefault();
+  if (busy) return;
+  const name = input.value.trim();
+  citySection.hidden = true;
+  if (!name) {
+    showMessage('لطفاً نام شهر را وارد کنید.', true);
+    input.focus();
+    return;
+  }
+  setBusy(true);
+  showMessage('در حال جستجوی شهر…');
+  let cities;
+  try {
+    const data = await fetchJSON(apiUrl(GEOCODING_URL, { name, count: 5, language: 'fa' }));
+    cities = Array.isArray(data.results) ? data.results.filter(validCity) : [];
+    if (!cities.length) showMessage('شهری با این نام پیدا نشد', true);
+    else if (cities.length > 1) {
+      renderCities(cities);
+      showMessage();
+    }
+  } catch (error) {
+    showMessage('جستجوی شهر ممکن نشد. اتصال اینترنت را بررسی کنید.', true);
+  } finally {
+    setBusy(false);
+  }
+  if (cities && cities.length === 1) await loadWeather(cities[0]);
+}
+
+form.addEventListener('submit', searchCity);
