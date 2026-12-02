@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "id": 113646,
+      "name": "Tabriz",
+      "latitude": 38.08,
+      "longitude": 46.2919,
+      "country": "Iran",
+      "admin1": "East Azerbaijan Province",
+      "timezone": "Asia/Tehran"
+    },
+    {
+      "id": 26300,
+      "name": "Tabrizak",
+      "latitude": 36.44325,
+      "longitude": 47.88657,
+      "country": "Iran",
+      "admin1": "Zanjan",
+      "timezone": "Asia/Tehran"
+    }
+  ],
+  "generationtime_ms": 0.16
+}
