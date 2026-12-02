@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>هوای شهر من</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div class="issue">گزارش هوا <span aria-hidden="true">✦</span></div>
+      <h1>هوای شهر <span>من!</span></h1>
+      <p>داستان آسمان، از همین لحظه تا هفت روز آینده</p>
+    </header>
+
+    <section class="panel search-panel" aria-labelledby="search-title">
+      <h2 id="search-title" class="panel-label">۰۱ / جستجوی شهر</h2>
+      <form id="search-form" novalidate>
+        <label for="city-input">کدام شهر؟</label>
+        <div class="search-row">
+          <input id="city-input" type="text" placeholder="مثلاً تهران یا Tabriz" autocomplete="off" dir="auto">
+          <button id="search-button" type="submit">جستجو <span aria-hidden="true">←</span></button>
+        </div>
+      </form>
+      <div id="recent-section" class="recent-section" hidden>
+        <h3>شهرهای اخیر</h3>
+        <div id="recent-cities" class="recent-cities"></div>
+      </div>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="city-section" class="panel city-section" aria-labelledby="city-title" hidden>
+      <h2 id="city-title" class="panel-label">۰۲ / انتخاب شهر</h2>
+      <p>یکی از شهرهای زیر را انتخاب کنید.</p>
+      <div id="city-results" class="city-results"></div>
+    </section>
+
+    <div id="empty-state" class="panel empty-state">
+      <div class="empty-art" aria-hidden="true">☀</div>
+      <h2>آسمان منتظر شماست!</h2>
+      <p>نام شهر را جستجو کنید تا گزارش هوا آغاز شود.</p>
+    </div>
+
+    <section id="current-section" aria-labelledby="current-title" hidden>
+      <div class="section-heading">
+        <h2 id="current-title" class="panel-label">۰۳ / هوای همین حالا</h2>
+        <button id="unit-button" class="unit-button" type="button" aria-pressed="false">تغییر به فارنهایت</button>
+      </div>
+      <article id="current-card" class="panel current-card">
+        <div class="current-main">
+          <p id="current-location" class="location"></p>
+          <div class="temperature" id="current-temp" dir="ltr"></div>
+          <p id="current-description" class="condition"></p>
+          <p id="current-period" class="period"></p>
+        </div>
+        <div class="weather-art" aria-hidden="true"><span id="current-icon"></span></div>
+        <dl class="metrics">
+          <div><dt>دمای احساسی</dt><dd id="feels-like" dir="ltr"></dd></div>
+          <div><dt>رطوبت</dt><dd id="humidity" dir="ltr"></dd></div>
+          <div><dt>سرعت باد</dt><dd id="wind" dir="ltr"></dd></div>
+        </dl>
+      </article>
+      <p id="data-source" class="data-source" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="forecast-section" aria-labelledby="forecast-title" hidden>
+      <div class="section-heading">
+        <h2 id="forecast-title" class="panel-label">۰۴ / هفت روز آینده</h2>
+        <span class="section-note">پیش‌بینی روزانه</span>
+      </div>
+      <div id="forecast-grid" class="forecast-grid"></div>
+    </section>
+
+    <footer>داده‌های هواشناسی: <a href="https://open-meteo.com/" lang="en" dir="ltr">Open-Meteo</a></footer>
+  </main>
+</body>
+</html>
