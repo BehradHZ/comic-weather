@@ -26,7 +26,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px dashed
 button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none; }
 .page { max-width: 1160px; margin: auto; padding: 28px 30px 20px; }
 
-/* Printed comic masthead, with a solid offset title shadow. */
+/* Printed comic masthead with a high-contrast accent and heavy rule. */
 .masthead { position: relative; border-bottom: 5px solid var(--ink); margin-bottom: 26px; padding: 8px 0 18px; }
 .issue { display: inline-block; font-size: .79rem; font-weight: bold; background: var(--red); border: 2px solid var(--ink); padding: 2px 12px; transform: rotate(2deg); }
 .masthead h1 { font-size: clamp(2.4rem, 6vw, 4.7rem); line-height: 1.25; letter-spacing: -2px; margin: 12px 0 5px; font-weight: 900; }
@@ -94,7 +94,7 @@ button:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none;
 .forecast-condition { font-size: .72rem; min-height: 2.5em; margin: 0 0 7px; overflow-wrap: anywhere; }
 .forecast-temperatures { display: grid; gap: 3px; border-top: 2px solid var(--ink); padding-top: 6px; }
 .forecast-temperatures p, .forecast-rain { margin: 0; font-size: .78rem; overflow-wrap: anywhere; }
-.forecast-temperatures strong { display: block; font-size: .92rem; }
+.forecast-temperatures strong { display: block; font-size: .92rem; direction: ltr; unicode-bidi: isolate; }
 .forecast-rain { margin-top: 7px; }
 footer { margin-top: 28px; border-top: 2px solid var(--ink); padding: 10px 0; font-size: .8rem; }
 footer a { color: inherit; font-weight: bold; }
