@@ -187,8 +187,10 @@ function readCache(city) {
 function showSource(type, receivedAt) {
   const age = Math.max(0, Math.floor((Date.now() - receivedAt) / 60000));
   const source = $('data-source');
-  source.classList.remove('stale');
-  source.textContent = type === 'cache' ? `از حافظهٔ موقت · ${numberFormat.format(age)} دقیقه پیش دریافت شده` : 'دادهٔ تازه از سرویس هواشناسی';
+  source.classList.toggle('stale', type === 'stale');
+  if (type === 'stale') source.textContent = `دادهٔ قدیمی · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
+  else if (type === 'cache') source.textContent = `از حافظهٔ موقت · ${numberFormat.format(age)} دقیقه پیش دریافت شده`;
+  else source.textContent = 'دادهٔ تازه از سرویس هواشناسی';
 }
 
 // Reuse a forecast younger than 30 minutes; replace older data after fetching.
@@ -211,7 +213,14 @@ async function loadWeather(city) {
     citySection.hidden = true;
     showMessage();
   } catch (error) {
-    showMessage('دریافت وضعیت هوا ممکن نشد. دوباره تلاش کنید.', true);
+    if (cached) {
+      renderWeather(city, cached.data);
+      showSource('stale', cached.receivedAt);
+      citySection.hidden = true;
+      showMessage('ارتباط با سرویس برقرار نشد؛ دادهٔ قدیمی این شهر نمایش داده می‌شود.', true);
+    } else {
+      showMessage('دریافت وضعیت هوا ممکن نشد. دوباره تلاش کنید.', true);
+    }
   } finally {
     setBusy(false);
   }
